@@ -18,6 +18,7 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
+import org.telegram.ui.Components.blur3.drawable.GlassRim;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider;
 import org.telegram.utils.glass.BaseFragmentSimpleGlass;
 import org.telegram.utils.glass.GlassCaptureSourceCanvas;
@@ -34,6 +35,9 @@ import me.vkryl.core.reference.ReferenceList;
  * Over the colored header it is the button color of the peer over the header (a tint, or a radial gradient with a profile color),
  * over the expanded photo it is the photo under the button, blurred, more saturated and darker. The header's buttons go over
  * to the glass of the simple screens when the header becomes one.
+ * <p>
+ * The action buttons and the pills have the lens of the liquid glass and its rim too (see {@link #ACTION_COLORS} and
+ * {@link #styleAction}), as the header's buttons do: they refract what is under them and catch the light at the edge.
  * <p>
  * The capture is there with the blur off too: the buttons have no other look over the photo, so they ignore the power saving.
  * Without a capture (before Android 12) the photo under them is darkened as the capture has it, without the blur.
@@ -76,6 +80,55 @@ public final class ProfileButtonsGlass {
         }
     };
 
+    /** The thickness of the lens of the action buttons and the pills (it is kept within a fifth of the smaller side of the shape). */
+    private static final int ACTION_LENS_THICKNESS_DP = 10;
+    /** The refraction of the lens of the action buttons: a little over the default, the buttons are big and flat. */
+    private static final float ACTION_LENS_INTENSITY = 0.9f;
+
+    /**
+     * The action buttons and the pills as the iOS glass has them: the color is the source's, the edge catches the light
+     * (a bright crescent at the lit side, a faint one at the opposite), and a hairline holds the shape over any photo.
+     */
+    public static final BlurredBackgroundColorProvider ACTION_COLORS = new BlurredBackgroundColorProvider() {
+        @Override
+        public int getShadowColor() {
+            return 0;
+        }
+
+        @Override
+        public int getBackgroundColor() {
+            return 0;
+        }
+
+        @Override
+        public int getStrokeColorTop() {
+            return 0x6BFFFFFF;
+        }
+
+        @Override
+        public int getStrokeColorBottom() {
+            return 0x2EFFFFFF;
+        }
+
+        @Override
+        public int getOutlineColor() {
+            return 0x14FFFFFF;
+        }
+
+        @Override
+        public float getOutlineWidth() {
+            return AndroidUtilities.dpf2(0.5f);
+        }
+    };
+
+    /** The lens and the light of the action buttons and the pills; the same for all of them. */
+    public static BlurredBackgroundDrawable styleAction(BlurredBackgroundDrawable drawable) {
+        drawable.setThickness(AndroidUtilities.dp(ACTION_LENS_THICKNESS_DP));
+        drawable.setIntensity(ACTION_LENS_INTENSITY);
+        drawable.setLightAngle(GlassRim.LIGHT_TOP_LEFT);
+        return drawable;
+    }
+
     /** {@link GlassCaptureSourceCanvas} (Android 12+), null without a capture. */
     @Nullable
     private final Object captureCanvas;
@@ -85,7 +138,7 @@ public final class ProfileButtonsGlass {
     private final Source actionsSource;
     private final Source headerSource;
 
-    /** The action buttons and the music pills: no lens, the buttons are flat. */
+    /** The action buttons and the music pills: the lens of the liquid glass and its rim, see {@link #styleAction}. */
     public final BlurredBackgroundDrawableViewFactory actionsFactory;
     /** The header's buttons: the lens of the simple screens, their glass once the header is one. */
     public final BlurredBackgroundDrawableViewFactory headerFactory;
@@ -115,6 +168,7 @@ public final class ProfileButtonsGlass {
         headerSource = new Source(new SettingsSource(simpleGlass.factory));
 
         actionsFactory = createFactory(engine, actionsSource);
+        actionsFactory.setLiquidGlassEffectAllowed(true);
         headerFactory = createFactory(engine, headerSource);
         headerFactory.setLiquidGlassEffectAllowed(true);
 

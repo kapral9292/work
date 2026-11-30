@@ -231,7 +231,7 @@ public class ProfileMusicView extends View {
     /** The pill on glass, see {@link ProfileButtonsGlass#actionsFactory}. */
     public void setGlassFactory(@Nullable BlurredBackgroundDrawableViewFactory factory) {
         if (trailingView != null) trailingView.setGlassFactory(factory);
-        glass = factory != null ? factory.create(this, ProfileButtonsGlass.NO_COLORS) : null;
+        glass = factory != null ? ProfileButtonsGlass.styleAction(factory.create(this, ProfileButtonsGlass.ACTION_COLORS)) : null;
         glassRadius = 0;
         invalidate();
     }
