@@ -1,1 +1,42 @@
-build-apk.yml
+name: Build universal APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install NDK and CMake
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+
+      - name: Create signing key
+        run: |
+          keytool -genkeypair -keystore Your_Key.jks -alias Your_Alias \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass Your_Password -keypass Your_Password \
+            -dname "CN=Cherrygram, O=Local, C=US"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        run: ./gradlew :TMessagesProj_App:assembleAfatRelease --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cherrygram-universal-apk
+          path: TMessagesProj_App/build/outputs/apk/afat/release/*.apk
